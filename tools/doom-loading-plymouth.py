@@ -2,8 +2,8 @@
 """Render the DOOM loading boot splash (a Plymouth script theme) into boot/plymouth/doom-loading/.
 
 The modern DOOM games' loading indicator, drawn from scratch here: a point-down pentagram traced one stroke at a
-time inside a broken ring of fire, each new stroke a white-hot streak that overshoots the ring and cools to
-orange, then the star burns out and is traced again. "LOADING" sits to its left in the bottom-right corner of a
+time inside a broken ring of fire, each new stroke a white-hot streak that runs from point to point and cools
+to orange, then the star burns out and is traced again. "LOADING" sits to its left in the bottom-right corner of a
 black screen. The same red-orange fire in every game, so there is one palette, not one per desktop theme.
 
 usage: doom-loading-plymouth.py OUTDIR [--font FILE] [--preview PREVIEW.webp]
@@ -15,10 +15,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 REF_H = 1600
 R = 76                # ring radius; the star's points touch it
-BOX = 340             # square frame, room for the overshooting streak and the glow
+BOX = 340             # square frame, room for the glow
 FPS = 25
-CYCLE = 3.0           # seconds per trace-hold-burn-out loop
-FRAMES = round(FPS * CYCLE)
+CYCLE = 3.0           # the trace-hold-burn-out loop as designed below, in seconds; the time constants refer to it
+SLOW = 1.6            # playback stretch: the loop takes CYCLE * SLOW seconds (4.8 s, 120 frames)
+FRAMES = round(FPS * CYCLE * SLOW)
 SS = 3                # supersampling
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FONT = os.path.expanduser("~/.fonts/cormorant/Cormorant-Medium.otf")
@@ -123,18 +124,16 @@ def frame(t, cv, arcs):
             continue
         age = t - t0
         d = b - a
-        # the streak: a white-hot bar that shoots along the stroke as it is drawn and reaches 30 % out past
-        # whichever end is higher on screen (out through the ring), holds, then shrinks away
+        # the streak: a white-hot bar that shoots along the stroke as it is drawn, from one point of the star to
+        # the next and no further (the points sit on the ring), holds, then shrinks away towards the end
         x = ease(age / T_TRACE)
         cv.line(star, a, a + d * x, 2.4, 0.85 * burn)
         heat = math.exp(-max(0.0, age - T_TRACE) / 0.5) * burn
         if heat > 0.02:
             cv.line(hot, a, a + d * x, 3.2, heat)
         if age < 0.60:
-            u0 = -0.30 if a[1] < b[1] else 0.0                 # overshoot behind the start ...
-            u1 = 1.30 if b[1] <= a[1] else 1.0                 # ... or past the end
-            head = u0 + (u1 - u0) * ease(age / T_TRACE)
-            tail = u0 + (u1 - u0) * ease((age - 0.40) / 0.20) if age > 0.40 else u0
+            head = ease(age / T_TRACE)
+            tail = ease((age - 0.40) / 0.20) if age > 0.40 else 0.0
             fade = 1.0 - 0.6 * ease((age - 0.40) / 0.20)
             if head - tail > 0.02:
                 cv.line(streak, a + d * tail, a + d * head, 6.0, fade)
@@ -157,7 +156,7 @@ def render_frames(outdir):
     cv, arcs = Canvas(), ring_arcs()
     n = FRAMES
     for i in range(n):
-        t = i / FPS
+        t = i / FPS / SLOW      # design-loop seconds (see CYCLE / SLOW)
         e = frame(t, cv, arcs)
         rgb = ramp(e)
         im = Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), "RGB").resize((BOX, BOX), Image.LANCZOS)
@@ -261,7 +260,7 @@ def preview(outdir, path, n, width=1280):
     # close-ups at the screenshots' moments: the V with its streak, and the whole star
     strip = Image.new("RGB", (BOX * 4, BOX), "black")
     for j, t in enumerate((0.36, 0.60, 1.70, 2.2)):
-        strip.paste(frames[round(t * FPS)], (j * BOX, 0))
+        strip.paste(frames[round(t * SLOW * FPS)], (j * BOX, 0))
     strip.save(os.path.splitext(path)[0] + "-frames.png")
 
 

@@ -1,8 +1,9 @@
 # DOOM loading screen (Plymouth)
 
 The loading indicator of the modern DOOM games as a Plymouth boot splash: a point-down pentagram traced one stroke
-at a time inside a broken, slowly turning ring of fire. Each new stroke is a yellow-hot streak that shoots out through
-the ring and cools to orange; once the star is complete it holds, burns out and is traced again (a 3 s loop). Black
+at a time inside a broken, slowly turning ring of fire. Each new stroke is a yellow-hot streak that runs from one point
+of the star to the next and cools to orange; once the star is complete it holds, burns out and is traced again (a
+4.8 s loop). Black
 screen, the loader in the bottom-right corner, "LOADING" to its left in Cormorant; "SHUTTING DOWN" and "RESTARTING"
 on the way down.
 
