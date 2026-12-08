@@ -355,18 +355,21 @@ hl.window_rule({ name = "chrome-ws3",   match = { class = "^([Gg]oogle-chrome)" 
 hl.window_rule({ name = "telegram-ws4", match = { class = "^(org\\.telegram\\.desktop|TelegramDesktop)$" }, workspace = "4" })
 hl.window_rule({ name = "matlab-ws5",   match = { class = "^([Mm][Aa][Tt][Ll][Aa][Bb])" },           workspace = "5" })
 -- Pin the first workspaces to monitors per site. Without a binding a workspace lands wherever the hotplug history put
--- it: a monitor coming up takes the lowest free workspace id (the laptop panel is up first, so it gets 1; the Dells
--- arrive with the dock and take 2 and 3), and when the dock drops and returns its monitors come back under new names
--- and take whatever ids are free then. The config reloads when docked() changes (see monitors), so this tracks the site.
+-- it: a monitor coming up takes the next free workspace id, and when the dock drops and returns its monitors come back
+-- under new names and take whatever ids are free then. A bare monitor binding is not enough either: it only places the
+-- workspace when it is created or focused, and a monitor still starts on a fresh number of its own. So each rule is
+-- also "default" (the monitor starts on this workspace) and "persistent" (the workspace exists whenever its monitor
+-- does, and a reload moves it there). A rule whose monitor is absent does nothing. The config reloads when docked()
+-- changes (see monitors), so this tracks the site.
 if docked() then
     -- office: workspace 1 on the centre Dell, 2 on the left Dell, 3 on the laptop panel
-    hl.workspace_rule({ workspace = "1", monitor = "desc:Dell Inc. DELL U2422H 3119RP3" })
-    hl.workspace_rule({ workspace = "2", monitor = "desc:Dell Inc. DELL U2422H 85LJRP3" })
-    hl.workspace_rule({ workspace = "3", monitor = "eDP-1" })
+    hl.workspace_rule({ workspace = "1", monitor = "desc:Dell Inc. DELL U2422H 3119RP3", default = true, persistent = true })
+    hl.workspace_rule({ workspace = "2", monitor = "desc:Dell Inc. DELL U2422H 85LJRP3",  default = true, persistent = true })
+    hl.workspace_rule({ workspace = "3", monitor = "eDP-1",                               default = true, persistent = true })
 else
     -- home: workspace 1 on the Lenovo 1440p screen, workspace 2 on the HP, whenever those monitors are connected
-    hl.workspace_rule({ workspace = "1", monitor = "desc:Lenovo Group Limited G27q-20 U63330HD" })
-    hl.workspace_rule({ workspace = "2", monitor = "desc:HP Inc. HP E24u G5 CN43172GTD" })
+    hl.workspace_rule({ workspace = "1", monitor = "desc:Lenovo Group Limited G27q-20 U63330HD", default = true, persistent = true })
+    hl.workspace_rule({ workspace = "2", monitor = "desc:HP Inc. HP E24u G5 CN43172GTD",        default = true, persistent = true })
 end
 -- Windows programs (Proton/Steam games: class steam_app_<id>; Wine: <name>.exe) always open on workspace 1 (the Lenovo
 -- at home, the centre Dell at the office)
