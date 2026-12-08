@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=DOOM Loading
+Description=A pentagram traced in fire inside a broken ring, LOADING in the corner
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/doom-loading
+ScriptFile=/usr/share/plymouth/themes/doom-loading/doom-loading.script

@@ -15,6 +15,8 @@ Components (combine freely):
   --enable-theming    Qt/GTK app look: qt6ct, qt5ct, GTK settings, default apps, ~/.zprofile
   --enable-login      DOOM login screen for SDDM (system-wide, sudo); see --login-theme
   --enable-fonts      DOOM Eternal UI fonts -> ~/.fonts/doom (the other components pull this in themselves)
+  --enable-boot       DOOM loading screen while the system boots and shuts down (Plymouth, system-wide, sudo;
+                      rebuilds the initramfs)
   --all               Everything above
 
 Options:
@@ -28,12 +30,12 @@ Options:
                       (dnf on Fedora, apt on Ubuntu/Debian; asks for sudo)
   -h, --help          This text
 
-Existing config is kept as <file>.bak-<timestamp>. Only --enable-login, the Sway session file and
---packages use sudo.
+Existing config is kept as <file>.bak-<timestamp>. Only --enable-login, --enable-boot, the Sway session
+file and --packages use sudo.
 EOF
 }
 
-HYPR=0; SWAY=0; BAR=0; THEMING=0; LOGIN=0; FONTS=0; PACKAGES=0; THEME=eternal; LOGIN_THEME=""
+HYPR=0; SWAY=0; BAR=0; THEMING=0; LOGIN=0; FONTS=0; BOOT=0; PACKAGES=0; THEME=eternal; LOGIN_THEME=""
 [ $# -eq 0 ] && { usage; exit 2; }
 expect_theme=0; expect_login_theme=0
 for a in "$@"; do
@@ -46,7 +48,8 @@ for a in "$@"; do
         --enable-theming)  THEMING=1;;
         --enable-login)    LOGIN=1;;
         --enable-fonts)    FONTS=1;;
-        --all)             HYPR=1; SWAY=1; BAR=1; THEMING=1; LOGIN=1; FONTS=1;;
+        --enable-boot)     BOOT=1;;
+        --all)             HYPR=1; SWAY=1; BAR=1; THEMING=1; LOGIN=1; FONTS=1; BOOT=1;;
         --packages)        PACKAGES=1;;
         --theme)           expect_theme=1;;
         --theme=*)         THEME=${a#--theme=};;
@@ -56,7 +59,7 @@ for a in "$@"; do
         *) echo "unknown option: $a" >&2; usage >&2; exit 2;;
     esac
 done
-if [ $((HYPR + SWAY + BAR + THEMING + LOGIN + FONTS)) -eq 0 ]; then
+if [ $((HYPR + SWAY + BAR + THEMING + LOGIN + FONTS + BOOT)) -eq 0 ]; then
     echo "nothing selected: pass at least one --enable-* flag or --all" >&2; exit 2
 fi
 case "$THEME" in
@@ -87,6 +90,8 @@ PKGS_THEMING_apt="pcmanfm-qt qt6ct qt5ct qt6-style-kvantum breeze-icon-theme"
 PKGS_LOGIN_dnf="sddm qt6-qtsvg qt6-qtvirtualkeyboard qt6-qtmultimedia"
 PKGS_LOGIN_apt="sddm libqt6svg6 qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
 qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-qtquick-virtualkeyboard libxcb-cursor0"
+PKGS_BOOT_dnf="plymouth plymouth-plugin-script"
+PKGS_BOOT_apt="plymouth plymouth-themes"
 PKGS_SWAY_dnf="sway swaylock swayidle swaybg kanshi xdg-desktop-portal-wlr"
 PKGS_SWAY_apt="sway swaylock swayidle swaybg kanshi xdg-desktop-portal-wlr"
 PKGS_HYPR_dnf="hyprland hyprlock hypridle hyprpolkitagent hyprshot hyprshutdown hyprland-guiutils xdg-desktop-portal-hyprland"
@@ -101,6 +106,7 @@ install_packages() {
     [ $BAR = 1 ]     && pkgs="$pkgs $(eval echo \$PKGS_BAR_$PM)"
     [ $THEMING = 1 ] && pkgs="$pkgs $(eval echo \$PKGS_THEMING_$PM)"
     [ $LOGIN = 1 ]   && pkgs="$pkgs $(eval echo \$PKGS_LOGIN_$PM)"
+    [ $BOOT = 1 ]    && pkgs="$pkgs $(eval echo \$PKGS_BOOT_$PM)"
     [ $SWAY = 1 ]    && pkgs="$pkgs $(eval echo \$PKGS_SWAY_$PM)"
     [ $HYPR = 1 ]    && pkgs="$pkgs $(eval echo \$PKGS_HYPR_$PM)"
     echo "Packages ($PM, sudo):$pkgs"
@@ -290,6 +296,12 @@ if [ $LOGIN = 1 ]; then
     sudo sh "$REPO/sddm/install-sddm-theme.sh" "$LOGIN_THEME"
 fi
 
+if [ $BOOT = 1 ]; then
+    echo "Boot splash:"
+    echo "  /usr/share/plymouth/themes/doom-loading, default theme, initramfs (sudo)"
+    sudo sh "$REPO/boot/plymouth/install-boot-splash.sh"
+fi
+
 # ---------------------------------------------------------------- what is left to do by hand
 echo
 echo "Done (theme: $THEME)."
@@ -304,5 +316,6 @@ if [ $((HYPR + SWAY)) -gt 0 ]; then
 fi
 [ $HYPR = 1 ]  && echo "Log out and pick \"Hyprland\" in the login screen."
 [ $SWAY = 1 ]  && echo "Log out and pick \"Sway (NVIDIA)\" (or plain \"Sway\" without an NVIDIA GPU) in the login screen."
+[ $BOOT = 1 ]  && echo "The DOOM loading screen shows at the next boot (with rhgb/splash on the kernel command line). Try it now from a text console (Ctrl+Alt+F3): sh $REPO/boot/plymouth/test-splash.sh"
 [ $LOGIN = 1 ] && echo "The DOOM login screen appears at the next logout. Preview now: sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/$LOGIN_DIR"
 exit 0

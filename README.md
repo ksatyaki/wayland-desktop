@@ -29,7 +29,7 @@ git clone https://github.com/ksatyaki/wayland-desktop.git && cd wayland-desktop
 ./install.sh --enable-hyprland --enable-bar --enable-theming --enable-login --packages
 ```
 
-Every `--enable-*` flag installs one component (they combine freely, `--all` takes everything). `--theme dark-ages` installs the components in the Dark Ages look instead of the default (see [Themes](#themes)). `--packages` also installs the distro packages the selected components need with `dnf` (Fedora) or `apt` (Ubuntu/Debian). Existing config is kept as `*.bak-<timestamp>`. Only the login screen, the Sway session file and `--packages` use sudo.
+Every `--enable-*` flag installs one component (they combine freely, `--all` takes everything). `--theme dark-ages` installs the components in the Dark Ages look instead of the default (see [Themes](#themes)). `--packages` also installs the distro packages the selected components need with `dnf` (Fedora) or `apt` (Ubuntu/Debian). Existing config is kept as `*.bak-<timestamp>`. Only the login screen, the boot splash, the Sway session file and `--packages` use sudo.
 
 ### Dependencies
 
@@ -42,6 +42,7 @@ What each component pulls in with `--packages`. The Ubuntu column is from packag
 | `--enable-sway` | `sway swaylock swayidle swaybg kanshi xdg-desktop-portal-wlr` | same names; plus a polkit agent such as `polkit-kde-agent-1` |
 | `--enable-theming` | `pcmanfm-qt qt6ct qt5ct kvantum breeze-icon-theme` | `pcmanfm-qt qt6ct qt5ct qt6-style-kvantum breeze-icon-theme` |
 | `--enable-login` | `sddm qt6-qtsvg qt6-qtvirtualkeyboard qt6-qtmultimedia` | `sddm libqt6svg6 qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-qtquick-virtualkeyboard libxcb-cursor0` (needs SDDM >= 0.21 with Qt 6) |
+| `--enable-boot` | `plymouth plymouth-plugin-script` | `plymouth plymouth-themes` |
 | `--enable-fonts` | nothing, the fonts are in the repo | nothing |
 
 Fonts that are not in the repo and that the bar, launcher and app theming refer to: [JetBrainsMono Nerd Font](https://www.nerdfonts.com/font-downloads) into `~/.fonts/JetBrainsMono/`, [Iosevka](https://github.com/be5invis/Iosevka/releases) and [IBM Plex Sans](https://github.com/IBM/plex/releases) into `~/.fonts/`, then `fc-cache -f`. Fedora has IBM Plex as `ibm-plex-fonts-all`, Ubuntu as `fonts-ibm-plex`.
@@ -122,6 +123,18 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/sddm-dark-ages-theme
 ```
 
 How the preset and the QML shapes work, and how to change the look: [Login and lock screen](docs/login-and-lock-screen.md).
+
+### DOOM loading screen (Plymouth)
+
+<p align="center"><img src="docs/screenshots/boot-splash.webp" alt="DOOM loading screen (Plymouth)" width="640"></p>
+
+The games' loading indicator as the boot and shutdown splash: black screen, a point-down pentagram traced stroke by stroke inside a broken ring of fire in the bottom-right corner, "LOADING" (or "SHUTTING DOWN", "RESTARTING") next to it. The same red-orange in every modern DOOM game, so it is one theme for both desktop looks. Drawn from scratch by `tools/doom-loading-plymouth.py`; details in [boot/plymouth/README.md](boot/plymouth/README.md).
+
+```sh
+./install.sh --enable-boot --packages
+```
+
+Installs `/usr/share/plymouth/themes/doom-loading/`, makes it the default theme and rebuilds the initramfs (sudo). Try it without rebooting from a text console (Ctrl+Alt+F3): `sh boot/plymouth/test-splash.sh`.
 
 ### DOOM fonts
 
