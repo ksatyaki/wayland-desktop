@@ -354,10 +354,22 @@ hl.window_rule({ name = "emacs-ws2",    match = { class = "^([Ee]macs)$" },     
 hl.window_rule({ name = "chrome-ws3",   match = { class = "^([Gg]oogle-chrome)" },                   workspace = "3" })
 hl.window_rule({ name = "telegram-ws4", match = { class = "^(org\\.telegram\\.desktop|TelegramDesktop)$" }, workspace = "4" })
 hl.window_rule({ name = "matlab-ws5",   match = { class = "^([Mm][Aa][Tt][Ll][Aa][Bb])" },           workspace = "5" })
--- home: workspace 1 lives on the Lenovo 1440p screen, workspace 2 on the HP, whenever those monitors are connected
-hl.workspace_rule({ workspace = "1", monitor = "desc:Lenovo Group Limited G27q-20 U63330HD" })
-hl.workspace_rule({ workspace = "2", monitor = "desc:HP Inc. HP E24u G5 CN43172GTD" })
--- Windows programs (Proton/Steam games: class steam_app_<id>; Wine: <name>.exe) always open on workspace 1 (the Lenovo)
+-- Pin the first workspaces to monitors per site. Without a binding a workspace lands wherever the hotplug history put
+-- it: a monitor coming up takes the lowest free workspace id (the laptop panel is up first, so it gets 1; the Dells
+-- arrive with the dock and take 2 and 3), and when the dock drops and returns its monitors come back under new names
+-- and take whatever ids are free then. The config reloads when docked() changes (see monitors), so this tracks the site.
+if docked() then
+    -- office: workspace 1 on the centre Dell, 2 on the left Dell, 3 on the laptop panel
+    hl.workspace_rule({ workspace = "1", monitor = "desc:Dell Inc. DELL U2422H 3119RP3" })
+    hl.workspace_rule({ workspace = "2", monitor = "desc:Dell Inc. DELL U2422H 85LJRP3" })
+    hl.workspace_rule({ workspace = "3", monitor = "eDP-1" })
+else
+    -- home: workspace 1 on the Lenovo 1440p screen, workspace 2 on the HP, whenever those monitors are connected
+    hl.workspace_rule({ workspace = "1", monitor = "desc:Lenovo Group Limited G27q-20 U63330HD" })
+    hl.workspace_rule({ workspace = "2", monitor = "desc:HP Inc. HP E24u G5 CN43172GTD" })
+end
+-- Windows programs (Proton/Steam games: class steam_app_<id>; Wine: <name>.exe) always open on workspace 1 (the Lenovo
+-- at home, the centre Dell at the office)
 hl.window_rule({ name = "windows-apps-ws1", match = { class = "^(steam_app_\\d+|.*\\.[Ee][Xx][Ee])$" }, workspace = "1" })
 -- DOOM Eternal (782330) and DOOM: The Dark Ages (3017860) run as a borderless XWayland window; Hyprland would otherwise tile it (suppress-maximize below),
 -- leaving the game rendering at 2560x1396. Force it fullscreen on open so it gets the whole 2560x1440 monitor.
@@ -390,7 +402,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("mako")
     hl.exec_cmd("ibus-daemon -rxRd")   -- input method: -r replace a stale daemon, -x XIM for X11 apps, -R restart engines, -d daemonize
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    hl.exec_cmd(terminal)
-    hl.exec_cmd("claude-desktop")
-    hl.exec_cmd("code-insiders")
+    hl.exec_cmd("firefox")
 end)

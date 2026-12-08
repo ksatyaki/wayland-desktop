@@ -194,9 +194,7 @@ exec swayidle -w \
     timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
     before-sleep '$lock'
 
-exec $term
-exec claude-desktop
-exec code-insiders
+exec firefox
 
 # Fedora's systemd/dbus environment import and other distro defaults
 include /etc/sway/config.d/*

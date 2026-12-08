@@ -47,7 +47,7 @@ apply() {
     if [ -s "$flag.workspaces" ] && [ ! -e "$flag" ]; then
         while read -r ws mon; do
             if hyprctl -j monitors | jq -e --arg m "$mon" 'any(.name == $m)' >/dev/null 2>&1; then
-                hyprctl dispatch moveworkspacetomonitor "$ws" "$mon" >/dev/null || true
+                hyprctl dispatch "hl.dsp.workspace.move({ workspace = $ws, monitor = \"$mon\" })" >/dev/null || true
             fi
         done < "$flag.workspaces"
         rm -f "$flag.workspaces"
